@@ -10,45 +10,24 @@ body{font-family:system-ui,sans-serif;margin:0;background:#f8fafc;color:#1e293b}
 header{background:#fff;border-bottom:1px solid #e2e8f0;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;position:sticky;top:0}
 header b{font-size:18px}header b span{color:#10B981}
 nav{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-button{background:#10B981;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font-size:14px;margin:2px}
+button{background:#10B981;color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;font-size:14px;margin:2px}
 button.alt{background:#fff;color:#1e293b;border:1px solid #cbd5e1}
 button.dark{background:#0f172a}
-input,select,textarea{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;margin-bottom:8px}
+input,select,textarea{width:100%;box-sizing:border-box;padding:10px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;margin-bottom:10px}
 main{max-width:1000px;margin:0 auto;padding:20px 16px}
+.narrow{max-width:420px;margin:0 auto}
 .card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
 .muted{color:#64748b;font-size:13px}
-.err{color:#b91c1c;font-size:13px}
+.err{color:#b91c1c;font-size:13px;min-height:18px}
+.ok{color:#047857;font-size:14px}
 a{color:#059669}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
-.modal>div{background:#fff;border-radius:12px;padding:20px;width:100%;max-width:380px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:20px;display:none;font-size:14px;z-index:99}
 </style>
 </head>
 <body>
 <header><b>SH<span>Works</span></b><nav id="nav"></nav></header>
 <main id="app">Loading...</main>
-
-<div class="modal" id="authModal"><div>
-  <div style="display:flex;gap:8px;margin-bottom:12px">
-    <button class="alt" id="tabIn" style="flex:1">Sign in</button>
-    <button class="alt" id="tabUp" style="flex:1">Create account</button>
-  </div>
-  <form id="authForm">
-    <div id="nameWrap" style="display:none">
-      <input name="name" placeholder="Full name">
-      <select name="role">
-        <option value="client">Main services kharidna chahta hun (client)</option>
-        <option value="freelancer">Main services bechna chahta hun (freelancer)</option>
-      </select>
-    </div>
-    <input name="email" type="email" required placeholder="Email">
-    <input name="password" type="password" required minlength="6" placeholder="Password (min 6)">
-    <p class="err" id="authErr"></p>
-    <button id="authSubmit" style="width:100%">Sign in</button>
-    <button type="button" class="alt" id="authClose" style="width:100%;margin-top:8px">Close</button>
-  </form>
-</div></div>
 <div id="toast"></div>
 
 <script>
@@ -65,7 +44,7 @@ const money = n => "PKR " + Math.round(Number(n) || 0).toLocaleString("en-PK");
 const LBL = {payment_review:"Payment verification",in_progress:"In progress",delivered:"Delivered",disputed:"Disputed",completed:"Completed",refunded:"Refunded",rejected:"Rejected"};
 let me = null;
 
-function toast(m){ const t=$("#toast"); t.textContent=m; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none",2500); }
+function toast(m){ const t=$("#toast"); t.textContent=m; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none",3000); }
 
 async function loadMe(){
   const { data:{ session } } = await sb.auth.getSession();
@@ -74,73 +53,69 @@ async function loadMe(){
   me = data || null;
 }
 
-/* ---------- Auth ---------- */
-let mode = "signin";
-function openAuth(m="signin"){
-  mode = m;
-  $("#authModal").style.display = "flex";
-  $("#nameWrap").style.display = m==="signup" ? "block" : "none";
-  $("#authSubmit").textContent = m==="signup" ? "Create account" : "Sign in";
-  $("#tabIn").className = m==="signin" ? "" : "alt";
-  $("#tabUp").className = m==="signup" ? "" : "alt";
-  $("#authErr").textContent = "";
-}
-function closeAuth(){ $("#authModal").style.display = "none"; }
-$("#tabIn").onclick = () => openAuth("signin");
-$("#tabUp").onclick = () => openAuth("signup");
-$("#authClose").onclick = closeAuth;
+/* ---------- SIGN UP ---------- */
+function signupPage(){
+  $("#app").innerHTML = `<div class="narrow"><h2>Account banayein</h2>
+  <form id="sf" class="card">
+    <input name="name" required placeholder="Full name">
+    <select name="role">
+      <option value="client">Main services kharidna chahta hun (client)</option>
+      <option value="freelancer">Main services bechna chahta hun (freelancer)</option>
+    </select>
+    <input name="email" type="email" required placeholder="Email">
+    <input name="password" type="password" required minlength="6" placeholder="Password (min 6 characters)">
+    <p class="err" id="err"></p>
+    <button style="width:100%">Account banayein</button>
+  </form>
+  <p class="muted">Pehle se account hai? <a href="#/signin">Sign in</a></p></div>`;
 
-$("#authForm").onsubmit = async e => {
-  e.preventDefault();
-  const f = new FormData(e.target);
-  const email = f.get("email").trim(), password = f.get("password");
-  $("#authErr").textContent = "";
-  try{
-        if(mode==="signup"){
-      const name = (f.get("name")||"").trim(), role = f.get("role");
-      if(!name) throw new Error("Naam likhein");
-      const { data, error } = await sb.auth.signUp({ email, password, options:{ data:{ full_name:name, role } } });
-      if(error) throw error;
-      closeAuth();
-      await loadMe();
-      toast("Account ban gaya");
-      route();
-    } else {    } else {
-      const { error } = await sb.auth.signInWithPassword({ email, password });
-      if(error) throw error;
-      closeAuth();
-      await loadMe();
-      toast("Sign in ho gaye");
-      route();
+  $("#sf").onsubmit = async e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const name = f.get("name").trim(), role = f.get("role"), email = f.get("email").trim(), password = f.get("password");
+    $("#err").textContent = "";
+    const { data, error } = await sb.auth.signUp({
+      email, password,
+      options:{ data:{ full_name:name, role }, emailRedirectTo: location.origin + location.pathname }
+    });
+    if(error){ $("#err").textContent = error.message; return; }
+    if(data.session){ await loadMe(); location.hash = "#/"; route(); return; }
+    e.target.innerHTML = `<p class="ok">Aap ki email (${esc(email)}) par confirmation link bheja gaya hai.</p>
+      <p class="muted">Email kholein, link par click karein, phir sign in karein. Spam folder bhi dekhein.</p>
+      <a href="#/signin"><button type="button" style="width:100%">Sign in par jayein</button></a>`;
+  };
+}
+
+/* ---------- SIGN IN ---------- */
+function signinPage(){
+  $("#app").innerHTML = `<div class="narrow"><h2>Sign in</h2>
+  <form id="lf" class="card">
+    <input name="email" type="email" required placeholder="Email">
+    <input name="password" type="password" required placeholder="Password">
+    <p class="err" id="err"></p>
+    <button style="width:100%">Sign in</button>
+  </form>
+  <p class="muted">Account nahi hai? <a href="#/signup">Account banayein</a></p></div>`;
+  $("#lf").onsubmit = async e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const { error } = await sb.auth.signInWithPassword({ email:f.get("email").trim(), password:f.get("password") });
+    if(error){
+      const msg = /not confirmed/i.test(error.message)
+        ? "Pehle email par aaye link se account confirm karein."
+        : error.message;
+      $("#err").textContent = msg; return;
     }
-    closeAuth(); await loadMe(); toast("Ho gaya"); route();
-  }catch(x){ $("#authErr").textContent = x.message; }
-};    if(mode==="signup"){
-      const name = (f.get("name")||"").trim(), role = f.get("role");
-      if(!name) throw new Error("Naam likhein");
-      const { data, error } = await sb.auth.signUp({ email, password, options:{ data:{ full_name:name, role } } });
-      if(error) throw error;
-      closeAuth();
-      await loadMe();
-      toast("Account ban gaya");
-      route();
-    } else {
-      const { error } = await sb.auth.signInWithPassword({ email, password });
-      if(error) throw error;
-      closeAuth();
-      await loadMe();
-      toast("Sign in ho gaye");
-      route();
-    }
-  }catch(x){ $("#authErr").textContent = x.message; }
-};
+    await loadMe(); toast("Sign in ho gaye"); location.hash = "#/"; route();
+  };
+}
 
 async function signOut(){ await sb.auth.signOut(); me=null; location.hash="#/"; route(); }
 
 function nav(){
   $("#nav").innerHTML = me
     ? `<a href="#/">Services</a><a href="#/orders">Orders</a>${me.role==="freelancer"?'<a href="#/new-gig">Post gig</a>':""}${me.role==="admin"?'<a href="#/admin">Admin</a>':""}<a href="#/wallet">Wallet</a><button class="alt" onclick="signOut()">Sign out</button>`
-    : `<a href="#/">Services</a><button class="alt" onclick="openAuth('signin')">Sign in</button><button onclick="openAuth('signup')">Join</button>`;
+    : `<a href="#/">Services</a><a href="#/signin">Sign in</a><a href="#/signup"><button>Join</button></a>`;
 }
 
 /* ---------- Gig list ---------- */
@@ -175,7 +150,7 @@ async function gig(id){
   document.querySelectorAll("[data-i]").forEach(b => b.onclick = () => show(+b.dataset.i));
   show(0);
 
-  if(!me) $("#ob").innerHTML = `<button style="margin-top:12px" onclick="openAuth('signin')">Order ke liye sign in karein</button>`;
+  if(!me) $("#ob").innerHTML = `<button style="margin-top:12px" onclick="location.hash='#/signin'">Order ke liye sign in karein</button>`;
   else if(me.role==="client") $("#ob").innerHTML = `<textarea id="req" rows="4" placeholder="Requirements likhein"></textarea><button id="ordBtn">Order karein</button>`;
 
   const ob = $("#ordBtn");
@@ -190,8 +165,8 @@ async function gig(id){
 
 /* ---------- Post gig (freelancer) ---------- */
 function newGig(){
-  if(!me) return openAuth("signin");
-  if(me.role!=="freelancer") { $("#app").innerHTML = "Sirf freelancers gig post kar sakte hain"; return; }
+  if(!me){ location.hash = "#/signin"; return; }
+  if(me.role!=="freelancer"){ $("#app").innerHTML = "Sirf freelancers gig post kar sakte hain"; return; }
   $("#app").innerHTML = `<h2>Gig banayein</h2><div class="card"><form id="gf">
     <input name="title" required placeholder="Title">
     <select name="category">${CATS.map(c=>`<option>${esc(c)}</option>`).join("")}</select>
@@ -218,7 +193,7 @@ function newGig(){
 
 /* ---------- Orders ---------- */
 async function orders(){
-  if(!me) { $("#app").innerHTML = "Orders dekhne ke liye sign in karein"; return; }
+  if(!me){ location.hash = "#/signin"; return; }
   const col = me.role==="client" ? "client_id" : "freelancer_id";
   const { data, error } = await sb.from("orders").select("id,status,price_pkr,gigs(title)").eq(col,me.id).order("created_at",{ascending:false});
   if(error) throw error;
@@ -228,7 +203,7 @@ async function orders(){
 }
 
 async function order(id){
-  if(!me) return openAuth("signin");
+  if(!me){ location.hash = "#/signin"; return; }
   const { data:o, error } = await sb.from("orders").select("*, gigs(title)").eq("id",id).maybeSingle();
   if(error) throw error;
   if(!o){ $("#app").innerHTML = "Order nahi mila"; return; }
@@ -274,7 +249,7 @@ async function order(id){
 
 /* ---------- Wallet ---------- */
 async function wallet(){
-  if(!me) return openAuth("signin");
+  if(!me){ location.hash = "#/signin"; return; }
   const { data:w } = await sb.from("wallets").select("balance_pkr").eq("user_id",me.id).maybeSingle();
   $("#app").innerHTML = `<h2>Wallet</h2><div class="card"><div class="muted">Balance</div><h2>${money(w?.balance_pkr||0)}</h2>
     <form id="wd"><input name="amount" type="number" min="${MIN_W}" required placeholder="Amount (min ${MIN_W})">
@@ -292,7 +267,7 @@ async function wallet(){
 
 /* ---------- Admin ---------- */
 async function admin(){
-  if(!me || me.role!=="admin") { $("#app").innerHTML = "Ye page sirf admin ke liye hai"; return; }
+  if(!me || me.role!=="admin"){ $("#app").innerHTML = "Ye page sirf admin ke liye hai"; return; }
   const [{ data:pays }, { data:gigs }, { data:wds }] = await Promise.all([
     sb.from("orders").select("id,price_pkr,pay_method,txn_id,proof_url,gigs(title)").eq("status","payment_review"),
     sb.from("gigs").select("id,title,price_pkr").eq("status","pending"),
@@ -324,6 +299,8 @@ async function route(){
   const p = path.split("/").filter(Boolean);
   $("#app").textContent = "Loading...";
   try{
+    if(p[0]==="signup") return signupPage();
+    if(p[0]==="signin") return signinPage();
     if(p[0]==="gig" && p[1]) return await gig(p[1]);
     if(p[0]==="order" && p[1]) return await order(p[1]);
     if(p[0]==="orders") return await orders();
