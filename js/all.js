@@ -1,7 +1,7 @@
 /* ===================== CONFIG ===================== */
 window.SH = {
-  SUPABASE_URL: "https://YOUR-PROJECT.supabase.co",
-  SUPABASE_ANON_KEY: "YOUR-ANON-KEY",
+  SUPABASE_URL: "https://zsmeakenbxtdmpkniiat.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_jsiB6___EPPaZxFVbaFj9g_TkN__WSk",
   CATEGORIES: ["Web Development", "Graphics & Design", "Video Editing", "Writing & Translation"],
   PKG_NAMES: ["Basic", "Standard", "Premium"],
   MIN_WITHDRAWAL: 2000
