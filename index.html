@@ -105,8 +105,33 @@ $("#authForm").onsubmit = async e => {
       await loadMe();
       toast("Account ban gaya");
       route();
-    } else {
+    } else {    } else {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if(error) throw error;
+      closeAuth();
+      await loadMe();
+      toast("Sign in ho gaye");
+      route();
+    }
     closeAuth(); await loadMe(); toast("Ho gaya"); route();
+  }catch(x){ $("#authErr").textContent = x.message; }
+};    if(mode==="signup"){
+      const name = (f.get("name")||"").trim(), role = f.get("role");
+      if(!name) throw new Error("Naam likhein");
+      const { data, error } = await sb.auth.signUp({ email, password, options:{ data:{ full_name:name, role } } });
+      if(error) throw error;
+      closeAuth();
+      await loadMe();
+      toast("Account ban gaya");
+      route();
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if(error) throw error;
+      closeAuth();
+      await loadMe();
+      toast("Sign in ho gaye");
+      route();
+    }
   }catch(x){ $("#authErr").textContent = x.message; }
 };
 
