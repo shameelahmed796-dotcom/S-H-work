@@ -1,52 +1,316 @@
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SH Works | Freelance Services Marketplace</title>
-<meta name="description" content="Hire trusted Pakistani freelancers for web, design, video and writing. Escrow-protected payments.">
-  <script src="js/all.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SH Works</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f8fafc;color:#1e293b}
+header{background:#fff;border-bottom:1px solid #e2e8f0;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;position:sticky;top:0}
+header b{font-size:18px}header b span{color:#10B981}
+nav{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{background:#10B981;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font-size:14px;margin:2px}
+button.alt{background:#fff;color:#1e293b;border:1px solid #cbd5e1}
+button.dark{background:#0f172a}
+input,select,textarea{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;margin-bottom:8px}
+main{max-width:1000px;margin:0 auto;padding:20px 16px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.muted{color:#64748b;font-size:13px}
+.err{color:#b91c1c;font-size:13px}
+a{color:#059669}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.modal>div{background:#fff;border-radius:12px;padding:20px;width:100%;max-width:380px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:20px;display:none;font-size:14px;z-index:99}
+</style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+<body>
+<header><b>SH<span>Works</span></b><nav id="nav"></nav></header>
+<main id="app">Loading...</main>
 
-<header class="sticky top-0 z-40 bg-white border-b border-slate-200">
-  <div class="max-w-6xl mx-auto px-4 h-16 flex items-center gap-4">
-    <a href="#/" class="font-extrabold text-lg">SH<span class="text-brand">Works</span></a>
-    <nav class="ml-auto flex items-center gap-2 text-sm" id="nav"></nav>
+<div class="modal" id="authModal"><div>
+  <div style="display:flex;gap:8px;margin-bottom:12px">
+    <button class="alt" id="tabIn" style="flex:1">Sign in</button>
+    <button class="alt" id="tabUp" style="flex:1">Create account</button>
   </div>
-</header>
-
-<main id="app" class="flex-1 max-w-6xl w-full mx-auto px-4 py-8"></main>
-
-<footer class="border-t border-slate-200 bg-white text-center text-xs text-slate-400 py-5">
-  &copy; <span id="yr"></span> SH Works (sh.works). All rights reserved.
-</footer>
-
-<!-- Auth modal -->
-<div id="authModal" class="hidden fixed inset-0 bg-slate-900/50 z-50 items-center justify-center p-4">
-  <div class="bg-white rounded-2xl w-full max-w-md p-6 relative">
-    <button id="authClose" class="absolute top-3 right-4 text-2xl text-slate-400 hover:text-slate-700" aria-label="Close">&times;</button>
-    <div class="flex gap-2 mb-5 text-sm font-semibold">
-      <button data-mode="signin" class="auth-tab flex-1 py-2 rounded-lg border">Sign in</button>
-      <button data-mode="signup" class="auth-tab flex-1 py-2 rounded-lg border">Create account</button>
+  <form id="authForm">
+    <div id="nameWrap" style="display:none">
+      <input name="name" placeholder="Full name">
+      <select name="role">
+        <option value="client">Main services kharidna chahta hun (client)</option>
+        <option value="freelancer">Main services bechna chahta hun (freelancer)</option>
+      </select>
     </div>
-    <form id="authForm" class="space-y-3">
-      <div id="nameWrap" class="hidden space-y-3">
-        <input name="name" placeholder="Full name" class="w-full border rounded-lg px-3 py-2 text-sm">
-        <select name="role" class="w-full border rounded-lg px-3 py-2 text-sm">
-          <option value="client">I want to hire (client)</option>
-          <option value="freelancer">I want to sell services (freelancer)</option>
-        </select>
-      </div>
-      <input name="email" type="email" required placeholder="Email" class="w-full border rounded-lg px-3 py-2 text-sm">
-      <input name="password" type="password" required minlength="6" placeholder="Password (min 6 characters)" class="w-full border rounded-lg px-3 py-2 text-sm">
-      <p id="authErr" class="text-sm text-red-600 hidden"></p>
-      <button id="authSubmit" class="w-full bg-brand hover:bg-brand-dark text-white font-semibold py-2.5 rounded-lg">Sign in</button>
-    </form>
-  </div>
-</div>
+    <input name="email" type="email" required placeholder="Email">
+    <input name="password" type="password" required minlength="6" placeholder="Password (min 6)">
+    <p class="err" id="authErr"></p>
+    <button id="authSubmit" style="width:100%">Sign in</button>
+    <button type="button" class="alt" id="authClose" style="width:100%;margin-top:8px">Close</button>
+  </form>
+</div></div>
+<div id="toast"></div>
 
-<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-sm px-5 py-2.5 rounded-full opacity-0 transition-opacity pointer-events-none z-[60]"></div>
+<script>
+const SUPABASE_URL = "https://zsmeakenbxtdmpkniiat.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_jsiB6___EPPaZxFVbaFj9g_TkN__WSk";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-<script src="app.js"></script>
+const CATS = ["Web Development","Graphics & Design","Video Editing","Writing & Translation"];
+const PKG = ["Basic","Standard","Premium"];
+const MIN_W = 2000;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "PKR " + Math.round(Number(n) || 0).toLocaleString("en-PK");
+const LBL = {payment_review:"Payment verification",in_progress:"In progress",delivered:"Delivered",disputed:"Disputed",completed:"Completed",refunded:"Refunded",rejected:"Rejected"};
+let me = null;
+
+function toast(m){ const t=$("#toast"); t.textContent=m; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none",2500); }
+
+async function loadMe(){
+  const { data:{ session } } = await sb.auth.getSession();
+  if(!session){ me=null; return; }
+  const { data } = await sb.from("users").select("id,full_name,role").eq("id",session.user.id).maybeSingle();
+  me = data || null;
+}
+
+/* ---------- Auth ---------- */
+let mode = "signin";
+function openAuth(m="signin"){
+  mode = m;
+  $("#authModal").style.display = "flex";
+  $("#nameWrap").style.display = m==="signup" ? "block" : "none";
+  $("#authSubmit").textContent = m==="signup" ? "Create account" : "Sign in";
+  $("#tabIn").className = m==="signin" ? "" : "alt";
+  $("#tabUp").className = m==="signup" ? "" : "alt";
+  $("#authErr").textContent = "";
+}
+function closeAuth(){ $("#authModal").style.display = "none"; }
+$("#tabIn").onclick = () => openAuth("signin");
+$("#tabUp").onclick = () => openAuth("signup");
+$("#authClose").onclick = closeAuth;
+
+$("#authForm").onsubmit = async e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const email = f.get("email").trim(), password = f.get("password");
+  $("#authErr").textContent = "";
+  try{
+    if(mode==="signup"){
+      const name = (f.get("name")||"").trim(), role = f.get("role");
+      if(!name) throw new Error("Naam likhein");
+      const { data, error } = await sb.auth.signUp({ email, password, options:{ data:{ full_name:name, role } } });
+      if(error) throw error;
+      if(!data.session){ closeAuth(); return toast("Email confirm karein, phir sign in karein"); }
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if(error) throw error;
+    }
+    closeAuth(); await loadMe(); toast("Ho gaya"); route();
+  }catch(x){ $("#authErr").textContent = x.message; }
+};
+
+async function signOut(){ await sb.auth.signOut(); me=null; location.hash="#/"; route(); }
+
+function nav(){
+  $("#nav").innerHTML = me
+    ? `<a href="#/">Services</a><a href="#/orders">Orders</a>${me.role==="freelancer"?'<a href="#/new-gig">Post gig</a>':""}${me.role==="admin"?'<a href="#/admin">Admin</a>':""}<a href="#/wallet">Wallet</a><button class="alt" onclick="signOut()">Sign out</button>`
+    : `<a href="#/">Services</a><button class="alt" onclick="openAuth('signin')">Sign in</button><button onclick="openAuth('signup')">Join</button>`;
+}
+
+/* ---------- Gig list ---------- */
+async function gigList(){
+  const { data, error } = await sb.from("gigs").select("id,title,category,price_pkr,users!gigs_owner_id_fkey(full_name)").eq("status","active").order("created_at",{ascending:false});
+  if(error) throw error;
+  $("#app").innerHTML = `<h2>Services</h2>${data.length
+    ? `<div class="grid">${data.map(g=>`<a href="#/gig/${g.id}" style="text-decoration:none;color:inherit"><div class="card"><div class="muted">${esc(g.category)}</div><b>${esc(g.title)}</b><div class="muted">by ${esc(g.users?.full_name||"")}</div><div style="text-align:right;margin-top:8px"><b>${money(g.price_pkr)}</b></div></div></a>`).join("")}</div>`
+    : `<div class="card muted">Abhi koi service available nahi hai.</div>`}`;
+}
+
+/* ---------- Gig detail + order ---------- */
+async function gig(id){
+  const { data:g, error } = await sb.from("gigs").select("*, users!gigs_owner_id_fkey(full_name)").eq("id",id).maybeSingle();
+  if(error) throw error;
+  if(!g){ $("#app").innerHTML = "Gig nahi mili"; return; }
+  const pk = Array.isArray(g.packages) ? g.packages : [];
+  let sel = 0;
+  $("#app").innerHTML = `<a href="#/">← Back</a>
+    <div class="card"><div class="muted">${esc(g.category)}</div><h2>${esc(g.title)}</h2><div class="muted">by ${esc(g.users?.full_name||"")}</div><p style="white-space:pre-line">${esc(g.description||"")}</p></div>
+    <div class="card">${pk.map((p,i)=>`<button class="${i?"alt":""}" data-i="${i}">${esc(p.name||PKG[i])}</button>`).join("")}
+      <div id="pb" style="margin-top:12px"></div><div id="ob"></div></div>`;
+  const show = i => {
+    sel = i;
+    document.querySelectorAll("[data-i]").forEach(b => b.className = +b.dataset.i===i ? "" : "alt");
+    const p = pk[i]; if(!p) return;
+    const fee = Math.round(p.price_pkr*0.05);
+    $("#pb").innerHTML = `<div>Price: <b>${money(p.price_pkr)}</b> · Delivery: ${p.delivery_days} din · Revisions: ${p.revisions_limit==null?"Unlimited":p.revisions_limit}</div>
+      <ul>${(p.deliverables||[]).map(d=>`<li>${esc(d)}</li>`).join("")}</ul>
+      <div class="muted">Service fee (5%): ${money(fee)} · Total: ${money(p.price_pkr+fee)}</div>`;
+  };
+  document.querySelectorAll("[data-i]").forEach(b => b.onclick = () => show(+b.dataset.i));
+  show(0);
+
+  if(!me) $("#ob").innerHTML = `<button style="margin-top:12px" onclick="openAuth('signin')">Order ke liye sign in karein</button>`;
+  else if(me.role==="client") $("#ob").innerHTML = `<textarea id="req" rows="4" placeholder="Requirements likhein"></textarea><button id="ordBtn">Order karein</button>`;
+
+  const ob = $("#ordBtn");
+  if(ob) ob.onclick = async () => {
+    const r = $("#req").value.trim();
+    if(!r) return toast("Requirements likhein");
+    const { data:oid, error:er } = await sb.rpc("create_order",{ p_gig_id:g.id, p_pkg:sel, p_requirements:r });
+    if(er) return toast("Fail: "+er.message);
+    location.hash = "#/order/"+oid;
+  };
+}
+
+/* ---------- Post gig (freelancer) ---------- */
+function newGig(){
+  if(!me) return openAuth("signin");
+  if(me.role!=="freelancer") { $("#app").innerHTML = "Sirf freelancers gig post kar sakte hain"; return; }
+  $("#app").innerHTML = `<h2>Gig banayein</h2><div class="card"><form id="gf">
+    <input name="title" required placeholder="Title">
+    <select name="category">${CATS.map(c=>`<option>${esc(c)}</option>`).join("")}</select>
+    <textarea name="description" rows="3" placeholder="Description"></textarea>
+    ${PKG.map((n,i)=>`<div class="card" style="background:#f8fafc"><b>${n}</b>
+      <input name="p${i}" type="number" min="300" required placeholder="Price PKR">
+      <input name="d${i}" type="number" min="1" required placeholder="Delivery (din)">
+      <input name="r${i}" type="number" min="0" ${i<2?"required":""} placeholder="${i<2?"Revisions":"Revisions (khaali = unlimited)"}">
+      <textarea name="x${i}" rows="2" required placeholder="Deliverables (har line ek item)"></textarea></div>`).join("")}
+    <button>Submit for approval</button></form></div>`;
+  $("#gf").onsubmit = async e => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    const packages = PKG.map((name,i)=>({ name, price_pkr:Number(f["p"+i]), delivery_days:Number(f["d"+i]),
+      revisions_limit: f["r"+i]==="" ? null : Number(f["r"+i]),
+      deliverables: f["x"+i].split("\n").map(s=>s.trim()).filter(Boolean) }));
+    const { data, error } = await sb.from("gigs").insert({ owner_id:me.id, title:f.title.trim(), category:f.category,
+      description:(f.description||"").trim(), price_pkr:packages[0].price_pkr, packages, status:"pending" }).select("id").single();
+    if(error) return toast("Fail: "+error.message);
+    toast("Submit ho gaya, approval ka intezar karein");
+    location.hash = "#/gig/"+data.id;
+  };
+}
+
+/* ---------- Orders ---------- */
+async function orders(){
+  if(!me) { $("#app").innerHTML = "Orders dekhne ke liye sign in karein"; return; }
+  const col = me.role==="client" ? "client_id" : "freelancer_id";
+  const { data, error } = await sb.from("orders").select("id,status,price_pkr,gigs(title)").eq(col,me.id).order("created_at",{ascending:false});
+  if(error) throw error;
+  $("#app").innerHTML = `<h2>Orders</h2>${data.length
+    ? data.map(o=>`<a href="#/order/${o.id}" style="text-decoration:none;color:inherit"><div class="card"><b>${esc(o.gigs?.title||"")}</b> <span class="muted">· ${LBL[o.status]||esc(o.status)} · ${money(o.price_pkr)}</span></div></a>`).join("")
+    : `<div class="card muted">Abhi koi order nahi.</div>`}`;
+}
+
+async function order(id){
+  if(!me) return openAuth("signin");
+  const { data:o, error } = await sb.from("orders").select("*, gigs(title)").eq("id",id).maybeSingle();
+  if(error) throw error;
+  if(!o){ $("#app").innerHTML = "Order nahi mila"; return; }
+  const isC = me.id===o.client_id, isF = me.id===o.freelancer_id;
+  let act = "";
+  if(isC && o.status==="payment_review") act = `<form id="pay">
+    <input name="method" required placeholder="Method (EasyPaisa, JazzCash, Bank)">
+    <input name="txn" required placeholder="Transaction ID">
+    <input name="proof" type="url" placeholder="Screenshot link (optional)">
+    <button>Payment submit karein</button></form>`;
+  if(isF && o.status==="in_progress") act = `<button id="dl">Mark delivered</button>`;
+  if(isC && o.status==="delivered") act = `<button id="acc">Accept delivery</button>`;
+  if(isF && o.status==="payment_review") act = `<div class="muted">Payment verify hone ka intezar hai.</div>`;
+
+  $("#app").innerHTML = `<a href="#/orders">← Orders</a>
+    <div class="card"><h2>${esc(o.gigs?.title||"")}</h2>
+    <div>Status: <b>${LBL[o.status]||esc(o.status)}</b></div>
+    <div>Amount: ${money(o.price_pkr)} · Client fee: ${money(o.client_fee_pkr)}</div>
+    <p class="muted" style="white-space:pre-line">Requirements: ${esc(o.requirements||"")}</p>${act}</div>`;
+
+  const pf = $("#pay");
+  if(pf) pf.onsubmit = async e => {
+    e.preventDefault();
+    const f = new FormData(pf);
+    const { error:er } = await sb.rpc("submit_payment",{ p_order_id:o.id, p_method:f.get("method"), p_txn_id:f.get("txn"), p_proof_url:f.get("proof")||null });
+    if(er) return toast("Fail: "+er.message);
+    toast("Submit ho gaya"); route();
+  };
+  const dl = $("#dl");
+  if(dl) dl.onclick = async () => {
+    const u = prompt("Deliverable ka link (Drive, Google, etc.)"); if(!u) return;
+    const { error:er } = await sb.rpc("mark_delivered",{ p_order_id:o.id, p_deliverable_url:u });
+    if(er) return toast("Fail: "+er.message);
+    route();
+  };
+  const ac = $("#acc");
+  if(ac) ac.onclick = async () => {
+    const { error:er } = await sb.rpc("accept_delivery",{ p_order_id:o.id });
+    if(er) return toast("Fail: "+er.message);
+    route();
+  };
+}
+
+/* ---------- Wallet ---------- */
+async function wallet(){
+  if(!me) return openAuth("signin");
+  const { data:w } = await sb.from("wallets").select("balance_pkr").eq("user_id",me.id).maybeSingle();
+  $("#app").innerHTML = `<h2>Wallet</h2><div class="card"><div class="muted">Balance</div><h2>${money(w?.balance_pkr||0)}</h2>
+    <form id="wd"><input name="amount" type="number" min="${MIN_W}" required placeholder="Amount (min ${MIN_W})">
+    <input name="method" required placeholder="Method (EasyPaisa, JazzCash, Bank)">
+    <input name="account" required placeholder="Account number / IBAN">
+    <button>Withdraw request</button></form></div>`;
+  $("#wd").onsubmit = async e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const { error } = await sb.rpc("request_withdrawal",{ p_amount:Number(f.get("amount")), p_method:f.get("method"), p_account:f.get("account") });
+    if(error) return toast("Fail: "+error.message);
+    toast("Request bhej di"); route();
+  };
+}
+
+/* ---------- Admin ---------- */
+async function admin(){
+  if(!me || me.role!=="admin") { $("#app").innerHTML = "Ye page sirf admin ke liye hai"; return; }
+  const [{ data:pays }, { data:gigs }, { data:wds }] = await Promise.all([
+    sb.from("orders").select("id,price_pkr,pay_method,txn_id,proof_url,gigs(title)").eq("status","payment_review"),
+    sb.from("gigs").select("id,title,price_pkr").eq("status","pending"),
+    sb.from("transactions").select("id,amount_pkr,method,account").eq("type","withdrawal").eq("status","pending")
+  ]);
+  const row = (t, b) => `<div class="card"><div>${t}</div><div style="margin-top:8px">${b}</div></div>`;
+  const rpc = (name,args,label,cls="") => `<button class="${cls}" data-rpc="${name}" data-args='${JSON.stringify(args)}'>${label}</button>`;
+
+  $("#app").innerHTML = `<h2>Admin</h2>
+    <h3>Payments verify</h3>
+    ${(pays||[]).map(o=>row(`<b>${esc(o.gigs?.title)}</b> ${money(o.price_pkr)} · ${esc(o.pay_method||"")} · Txn: ${esc(o.txn_id||"")} ${o.proof_url?`<a href="${esc(o.proof_url)}" target="_blank">Screenshot</a>`:""}`, rpc("admin_verify_payment",{p_order_id:o.id},"Verify"))).join("") || `<div class="muted">Koi payment nahi.</div>`}
+    <h3>Gigs approve</h3>
+    ${(gigs||[]).map(g=>row(`<b>${esc(g.title)}</b> ${money(g.price_pkr)}`, rpc("admin_set_gig_status",{p_gig_id:g.id,p_status:"active"},"Approve")+" "+rpc("admin_set_gig_status",{p_gig_id:g.id,p_status:"rejected"},"Reject","dark"))).join("") || `<div class="muted">Koi gig pending nahi.</div>`}
+    <h3>Withdrawals</h3>
+    ${(wds||[]).map(t=>row(`${money(t.amount_pkr)} · ${esc(t.method||"")} · ${esc(t.account||"")}`, rpc("admin_process_withdrawal",{p_tx_id:t.id,p_decision:"paid"},"Paid")+" "+rpc("admin_process_withdrawal",{p_tx_id:t.id,p_decision:"rejected"},"Reject","dark"))).join("") || `<div class="muted">Koi withdrawal nahi.</div>`}`;
+
+  $("#app").onclick = async e => {
+    const b = e.target.closest("[data-rpc]"); if(!b) return;
+    const { error } = await sb.rpc(b.dataset.rpc, JSON.parse(b.dataset.args));
+    if(error) return toast("Fail: "+error.message);
+    toast("Ho gaya"); route();
+  };
+}
+
+/* ---------- Router ---------- */
+async function route(){
+  nav();
+  const [path] = (location.hash.slice(1) || "/").split("?");
+  const p = path.split("/").filter(Boolean);
+  $("#app").textContent = "Loading...";
+  try{
+    if(p[0]==="gig" && p[1]) return await gig(p[1]);
+    if(p[0]==="order" && p[1]) return await order(p[1]);
+    if(p[0]==="orders") return await orders();
+    if(p[0]==="new-gig") return newGig();
+    if(p[0]==="wallet") return await wallet();
+    if(p[0]==="admin") return await admin();
+    return await gigList();
+  }catch(x){ $("#app").textContent = "Error: " + x.message; }
+}
+window.addEventListener("hashchange", route);
+sb.auth.onAuthStateChange(async () => { await loadMe(); nav(); });
+(async () => { await loadMe(); route(); })();
+</script>
 </body>
 </html>
