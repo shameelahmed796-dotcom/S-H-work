@@ -31,8 +31,10 @@ a{color:#059669}
 <div id="toast"></div>
 
 let sb;
-try {
-    sb = supabase.createClient("https://zsmeakenbxtdmpkniiat.supabase.co", "sb_publishable_jsiB6___EPPaZxFVbaFj9g_TkN__WSk");
+<script>
+const SUPABASE_URL = "https://zsmeakenbxtdmpkniiat.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_jsiB6___EPPaZxFVbaFj9g_TkN__WSk";
+ const   sb = supabase.createClient("https://zsmeakenbxtdmpkniiat.supabase.co", "sb_publishable_jsiB6___EPPaZxFVbaFj9g_TkN__WSk");
 } catch (x) {
   document.getElementById("app").textContent = "Config error: " + x.message;
   throw x;
