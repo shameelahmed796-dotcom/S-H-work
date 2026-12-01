@@ -1,13 +1,21 @@
 /* ===================== CONFIG ===================== */
 window.SH = {
-  const SUPABASE_URL = "https://zsmeakenbxtdmpkniiat.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_jsiB6___EPPaZxFVbaFj9g_TkN__WSk";
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  CATEGORIES: ["Web Development", "Graphics & Design", "Video Editing", "Writing & Translation"],
+  SUPABASE_URL: "https://zsmeakenbxtdmpkniiat.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_jsiB6___EPPaZxFVbaFj9g_TkN__WSk",
+  CATEGORIES: [
+    "Web Development",
+    "Graphics & Design",
+    "Video Editing",
+    "Writing & Translation"
+  ],
   PKG_NAMES: ["Basic", "Standard", "Premium"],
   MIN_WITHDRAWAL: 2000
 };
-window.sb = window.supabase.createClient(SH.SUPABASE_URL, SH.SUPABASE_ANON_KEY);
+
+window.sb = window.supabase.createClient(
+  window.SH.SUPABASE_URL,
+  window.SH.SUPABASE_ANON_KEY
+);
 
 window.$ = s => document.querySelector(s);
 window.esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
