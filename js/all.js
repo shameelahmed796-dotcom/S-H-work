@@ -1,7 +1,8 @@
 /* ===================== CONFIG ===================== */
 window.SH = {
-  SUPABASE_URL: "https://zsmeakenbxtdmpkniiat.supabase.co",
-  SUPABASE_ANON_KEY: "sb_publishable_jsiB6___EPPaZxFVbaFj9g_TkN__WSk",
+  const SUPABASE_URL = "https://zsmeakenbxtdmpkniiat.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_jsiB6___EPPaZxFVbaFj9g_TkN__WSk";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   CATEGORIES: ["Web Development", "Graphics & Design", "Video Editing", "Writing & Translation"],
   PKG_NAMES: ["Basic", "Standard", "Premium"],
   MIN_WITHDRAWAL: 2000
