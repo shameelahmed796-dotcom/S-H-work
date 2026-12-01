@@ -30,13 +30,16 @@ a{color:#059669}
 <main id="app">Loading...</main>
 <div id="toast"></div>
 
-<script>
 const SUPABASE_URL = "https://zsmeakenbxtdmpkniiat.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_jsiB6___EPPaZxFVbaFj9g_TkN__WSk";
- const   sb = supabase.createClient( SUPABASE_URL , SUPABASE_ANON-KEY );
-} catch (x) {
-  document.getElementById("app").textContent = "Config error: " + x.message;
-  throw x;
+
+let sb;
+try {
+  sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+} catch (error) {
+  document.getElementById("app").textContent =
+    "Config error: " + error.message;
+  throw error;
 }
 
 const CATS = ["Web Development","Graphics & Design","Video Editing","Writing & Translation"];
