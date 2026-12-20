@@ -10,7 +10,7 @@ window.SH = {
     { name: "Web Development", icon: "💻" },
     { name: "Graphics & Design", icon: "🎨" },
     { name: "Video Editing", icon: "🎬" },
-    { name: "Writing & Translation", icon: "✍️" }
+    { name: "Writing & Translation", icon: "✍️" },
     { name: "AI service" }
   ]
 };
