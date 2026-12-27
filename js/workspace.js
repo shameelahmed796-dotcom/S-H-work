@@ -361,34 +361,112 @@ async function orderPage(id, my) {
 
 /* ---------- WALLET ---------- */
 async function wallet(my) {
-  const [w, tx] = await Promise.all([
-    sb.from('wallets').select('balance_pkr').eq('user_id', me.id).maybeSingle(),
-    sb.from('transactions').select('id,type,amount_pkr,status,created_at').eq('user_id', me.id).order('created_at', { ascending: false }).limit(60)
+  const uid = me.id;
+  const [w, tx, pay, dep, pout] = await Promise.all([
+    sb.from('wallets').select('balance_pkr').eq('user_id', uid).maybeSingle(),
+    sb.from('transactions').select('id,type,amount_pkr,status,created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(60),
+    sb.from('payment_accounts').select('id,name,kind,account_title,account_number,iban,instructions').eq('is_active', true).order('sort_order'),
+    sb.from('deposit_requests').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(20),
+    sb.from('payout_accounts').select('id,provider,account_title,account_number').eq('user_id', uid)
   ]);
-  if (w.error) throw w.error;
-  if (tx.error) throw tx.error;
-  const bal = Number(w.data?.balance_pkr || 0), ok = bal >= C.MIN_W;
+  for (const r of [w, tx, pay, dep, pout]) if (r.error) throw r.error;
+
+  const bal = Number(w.data?.balance_pkr || 0);
+  const canWithdraw = bal >= C.MIN_W;
   const TXT = { deposit: 'Deposit', escrow_release: 'Order payment', refund: 'Refund', withdrawal: 'Withdrawal', fee: 'Fee' };
+  const DSTAT = { pending: ['Review mein', 'amber'], approved: ['Approved', 'green'], rejected: ['Rejected', 'red'] };
+  const accounts = pay.data || [];
+  const payouts = pout.data || [];
+
+  const txRows = (tx.data || []).map(t => `<tr><td>${TXT[t.type] || esc(t.type)}<div class="muted">${fdate(t.created_at)}</div></td><td>${esc(t.status)}</td>
+    <td class="r ${t.type === 'withdrawal' ? 'neg' : 'pos'}">${t.type === 'withdrawal' ? '-' : '+'}${money(t.amount_pkr)}</td></tr>`).join('')
+    || '<tr><td class="muted">Abhi koi transaction nahi.</td></tr>';
+  const depRows = (dep.data || []).map(d => `<tr><td>${money(d.amount_pkr)}<div class="muted">${fdate(d.created_at)}</div></td>
+    <td>${badge(d.status, DSTAT)}${d.admin_note ? `<div class="muted">${esc(d.admin_note)}</div>` : ''}</td></tr>`).join('')
+    || '<tr><td class="muted">Abhi koi deposit request nahi.</td></tr>';
+  const accList = accounts.map(a => `<li><b>${esc(a.name)}</b> (${a.kind === 'wallet' ? 'Wallet' : 'Bank'}): ${esc(a.account_title || '')} ${esc(a.account_number || '')}${a.iban ? ' · IBAN ' + esc(a.iban) : ''}${a.instructions ? `<div class="muted">${esc(a.instructions)}</div>` : ''}</li>`).join('');
+  const accOpts = accounts.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
+  const provOpts = accounts.map(a => `<option value="${esc(a.name)}">${esc(a.name)}</option>`).join('');
+  const payOpts = payouts.map(p => `<option value="${esc(p.id)}">${esc(p.provider)} · ${esc(p.account_number)}</option>`).join('');
+
   if (!view(`<h1 class="h1">${me.role === 'freelancer' ? 'Earnings' : 'Wallet'}</h1>
   <div class="cols">
     <div class="card"><div class="muted">Available balance</div><div class="big">${money(bal)}</div>
-      <form id="wdF">
-        <label>Amount (kam az kam ${money(C.MIN_W)})</label><input name="amount" type="number" min="${C.MIN_W}" max="${bal}" required ${ok ? '' : 'disabled'}>
-        <label>Method</label><input name="method" required placeholder="EasyPaisa / JazzCash / Bank" ${ok ? '' : 'disabled'}>
-        <label>Account number / IBAN</label><input name="account" required ${ok ? '' : 'disabled'}>
-        <button class="btn" style="width:100%;margin-top:8px" ${ok ? '' : 'disabled'}>Withdrawal request</button>
-        ${ok ? '' : `<p class="muted">Balance ${money(C.MIN_W)} se kam hai.</p>`}
-      </form></div>
-    <div class="card"><h3>Transactions</h3>
-      <table class="tbl">${(tx.data || []).map(t => `<tr><td>${TXT[t.type] || esc(t.type)}<div class="muted">${fdate(t.created_at)}</div></td><td>${esc(t.status)}</td>
-        <td class="r ${t.type === 'withdrawal' ? 'neg' : 'pos'}">${t.type === 'withdrawal' ? '-' : '+'}${money(t.amount_pkr)}</td></tr>`).join('') || '<tr><td class="muted">Abhi koi transaction nahi.</td></tr>'}</table>
+      <h3 style="margin-top:16px">Transactions</h3>
+      <table class="tbl">${txRows}</table>
+    </div>
+    <div class="card"><h3>Deposit karein</h3>
+      <p class="muted">Neeche diye gaye account par paise bhejein, phir form bharein. Admin verify karke wallet mein add karega.</p>
+      ${accounts.length ? `<ul style="padding-left:18px">${accList}</ul>
+      <form id="depF">
+        <label>Amount (PKR 500 se 1,000,000)</label><input name="amount" type="number" min="500" max="1000000" step="1" required>
+        <label>Kis account par paise bheje</label><select name="account" required><option value="">Chunein</option>${accOpts}</select>
+        <label>Aapka bank / wallet</label><input name="sender_bank" required maxlength="60" placeholder="Jaise HBL, Easypaisa">
+        <label>Aapka IBAN (PK se shuru)</label><input name="sender_iban" required maxlength="34" placeholder="PK00XXXX0000000000000000">
+        <label>Transaction ID</label><input name="txn_id" required minlength="4" maxlength="100">
+        <label>Receipt screenshot (image ya PDF)</label><input name="receipt" type="file" accept="image/*,application/pdf" required>
+        <button class="btn" style="width:100%;margin-top:8px">Deposit request bhejein</button>
+      </form>` : '<p class="muted">Admin ne abhi koi bank ya wallet add nahi kiya.</p>'}
+      <h3 style="margin-top:20px">Meri deposit requests</h3>
+      <table class="tbl">${depRows}</table>
+    </div>
+  </div>
+  <div class="cols" style="margin-top:16px">
+    <div class="card"><h3>Withdrawal</h3>
+      ${payouts.length ? `<form id="wdF">
+        <label>Amount (kam az kam ${money(C.MIN_W)})</label><input name="amount" type="number" min="${C.MIN_W}" max="${bal}" step="1" required ${canWithdraw ? '' : 'disabled'}>
+        <label>Payout account</label><select name="payout" required ${canWithdraw ? '' : 'disabled'}>${payOpts}</select>
+        <button class="btn" style="width:100%;margin-top:8px" ${canWithdraw ? '' : 'disabled'}>Withdrawal request</button>
+        ${canWithdraw ? '' : `<p class="muted">Balance ${money(C.MIN_W)} se kam hai.</p>`}
+      </form>` : '<p class="muted">Pehle neeche payout account add karein.</p>'}
+    </div>
+    <div class="card"><h3>Payout account add karein</h3>
+      <form id="paF">
+        <label>Bank / wallet</label><select name="provider" required><option value="">Chunein</option>${provOpts}</select>
+        <label>Account title (naam)</label><input name="account_title" required maxlength="80">
+        <label>Account number / IBAN</label><input name="account_number" required minlength="8" maxlength="34">
+        <button class="btn" style="width:100%;margin-top:8px">Account save karein</button>
+      </form>
     </div>
   </div>`, my)) return;
+
+  onSubmit('#depF', async fd => {
+    const file = fd.get('receipt');
+    if (!file || !file.size) throw new Error('Receipt screenshot upload karein');
+    if (file.size > C.MAX_IMG) throw new Error('Receipt 5MB se chhoti honi chahiye');
+    if (!/^image\/|^application\/pdf$/.test(file.type)) throw new Error('Receipt sirf image ya PDF ho sakti hai');
+    const ext = ((file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin').slice(0, 8);
+    const path = `${uid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const up = await sb.storage.from('receipts').upload(path, file, { contentType: file.type, upsert: false });
+    if (up.error) throw up.error;
+    await rpc('request_deposit', {
+      p_account_id: fd.get('account'),
+      p_amount: Number(fd.get('amount')),
+      p_txn_id: fd.get('txn_id').trim(),
+      p_proof_path: path,
+      p_sender_bank: fd.get('sender_bank').trim(),
+      p_sender_iban: fd.get('sender_iban').trim()
+    });
+    toast('Deposit request bhej di gayi. Admin verify karega.');
+    route();
+  });
 
   onSubmit('#wdF', async fd => {
     const amount = Number(fd.get('amount'));
     if (amount < C.MIN_W) throw new Error('Minimum withdrawal ' + money(C.MIN_W));
-    await rpc('request_withdrawal', { p_amount: amount, p_method: fd.get('method').trim(), p_account: fd.get('account').trim() });
-    toast('Withdrawal request bhej di gayi'); route();
+    if (amount > bal) throw new Error('Balance se zyada withdrawal nahi ho sakti');
+    await rpc('request_withdrawal_to_account', { p_amount: amount, p_payout_account_id: fd.get('payout') });
+    toast('Withdrawal request bhej di gayi');
+    route();
+  });
+
+  onSubmit('#paF', async fd => {
+    await rpc('add_payout_account', {
+      p_provider: fd.get('provider'),
+      p_account_title: fd.get('account_title').trim(),
+      p_account_number: fd.get('account_number').trim()
+    });
+    toast('Payout account save ho gaya');
+    route();
   });
 }
