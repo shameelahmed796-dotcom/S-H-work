@@ -87,9 +87,7 @@ function profilePage(my) {
         <div><label>Image</label><input type="file" name="image" accept="image/*" required></div>
         <div style="align-self:end"><button class="btn sm">Portfolio mein add karein</button></div>
       </form></div>` : ''}
-    <form id="pw" class="card"><h3>Password badlein</h3>
-      <input name="password" type="password" minlength="6" required placeholder="Naya password" autocomplete="new-password">
-      <button class="ghost">Password update karein</button></form>`, my)) return;
+    <p class="muted center">Account settings, theme aur password <a href="#/settings">Settings</a> mein milenge.</p>`, my)) return;
 
   const drawPort = () => {
     $('#pgrid').innerHTML = portDraft.map((p, i) => `<div class="pcard"><img src="${esc(safeUrl(p.image))}" alt=""><b>${esc(p.title || '')}</b><button type="button" class="ghost sm" data-del="${i}">Hatayein</button></div>`).join('') || '<p class="muted">Abhi koi item nahi.</p>';
@@ -135,11 +133,58 @@ function profilePage(my) {
     toast('Item add ho gaya. Profile bhej kar review karwayein.');
   });
 
+}
+
+/* ---------- SETTINGS (profile icon -> here) ---------- */
+function settingsPage(my) {
+  const isF = me.role === 'freelancer', isC = me.role === 'client';
+  const theme = localStorage.getItem('sh_theme') || 'system';
+  if (!view(`<h1 class="h1">Settings</h1>
+    <div class="sethead">${avatar(me.avatar_url, me.full_name)}
+      <div><b>${esc(me.full_name || '')}</b><div class="muted">${me.role === 'admin' ? 'Admin' : isF ? 'Freelancer' : 'Client'}</div></div></div>
+
+    <div class="setgroup">
+      <div class="setgroup-title">Appearance</div>
+      <div class="seg" id="themeSeg">
+        <button type="button" data-t="light" class="${theme === 'light' ? 'on' : ''}">☀️ Light</button>
+        <button type="button" data-t="dark" class="${theme === 'dark' ? 'on' : ''}">🌙 Dark</button>
+        <button type="button" data-t="system" class="${theme === 'system' ? 'on' : ''}">🖥️ System</button>
+      </div>
+    </div>
+
+    ${me.role === 'admin' ? '' : `<div class="setgroup">
+      <div class="setgroup-title">Account</div>
+      <a class="setitem" href="#/profile"><span class="ic">👤</span> Profile edit karein ${isF ? '(bio, skills, portfolio)' : '(naam)'}</a>
+      ${isF ? `<a class="setitem" href="#/gigs"><span class="ic">🛠️</span> Meri services</a>` : ''}
+      <a class="setitem" href="#/wallet"><span class="ic">💳</span> ${isF ? 'Earnings aur payout account' : 'Wallet aur deposit'}</a>
+      <a class="setitem" href="#/orders"><span class="ic">📦</span> Orders</a>
+    </div>`}
+
+    <div class="setgroup">
+      <div class="setgroup-title">Security</div>
+      <form id="pw" class="setitem" style="flex-direction:column;align-items:stretch;gap:8px">
+        <label>Naya password</label><input name="password" type="password" minlength="6" required placeholder="Kam az kam 6 characters" autocomplete="new-password">
+        <button class="ghost sm" style="align-self:flex-start">Password update karein</button>
+      </form>
+    </div>
+
+    <div class="setgroup">
+      <button type="button" class="setitem danger" id="logoutBtn"><span class="ic">🚪</span> Log out</button>
+    </div>`, my)) return;
+
+  $$('#themeSeg button').forEach(b => b.onclick = () => {
+    const t = b.dataset.t;
+    localStorage.setItem('sh_theme', t);
+    const dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+    if (dark) document.documentElement.setAttribute('data-theme', 'dark'); else document.documentElement.removeAttribute('data-theme');
+    $$('#themeSeg button').forEach(x => x.classList.toggle('on', x === b));
+  });
   onSubmit('#pw', async (fd, f) => {
     const { error } = await sb.auth.updateUser({ password: fd.get('password') });
     if (error) throw error;
     f.reset(); toast('Password badal gaya');
   });
+  $('#logoutBtn').onclick = signOut;
 }
 
 /* ---------- SERVICES ---------- */

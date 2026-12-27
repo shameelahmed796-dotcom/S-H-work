@@ -12,15 +12,29 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(
 .search button{border:0;background:var(--g);color:#fff;border-radius:0 999px 999px 0;padding:0 16px;font-size:16px;cursor:pointer}
 .nav{margin-left:auto;display:flex;gap:4px 14px;align-items:center;flex-wrap:wrap;font-size:14px}
 .nav a{color:var(--ink);text-decoration:none;font-weight:600;padding:6px 2px}.nav a:hover{color:var(--gd)}
-.pmenu{position:relative;display:flex;align-items:center;margin-left:4px}
-.pmbtn{background:none;border:none;padding:0;cursor:pointer;line-height:0;border-radius:50%}
-.pmbtn:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+.pmlink{display:flex;align-items:center;margin-left:4px;line-height:0;border-radius:50%}
+.pmlink:focus-visible{outline:2px solid var(--g);outline-offset:2px}
 .av-sm{width:34px;height:34px;font-size:13px}
-.pmdrop{position:absolute;right:0;top:46px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);min-width:180px;padding:6px;display:none;flex-direction:column;z-index:40}
-.pmdrop.open{display:flex}
-.pmname{padding:8px 10px 4px;font-weight:700;font-size:13px;color:var(--mut);border-bottom:1px solid var(--line);margin-bottom:4px}
-.pmdrop a,.pmitem{display:block;width:100%;text-align:left;background:none;border:none;padding:9px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;cursor:pointer}
-.pmdrop a:hover,.pmitem:hover{background:var(--bg)}
+
+/* ---- Settings (WhatsApp-style) ---- */
+.sethead{display:flex;align-items:center;gap:14px;padding:18px 16px;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);margin-bottom:14px}
+.sethead .av{width:60px;height:60px;font-size:20px}
+.setgroup{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);margin-bottom:14px;overflow:hidden}
+.setgroup-title{padding:10px 16px 2px;font-size:12px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--mut)}
+.setitem{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;background:none;border:none;border-top:1px solid var(--line);text-align:left;font-size:15px;font-weight:600;color:var(--ink);text-decoration:none;cursor:pointer}
+.setgroup .setitem:first-of-type{border-top:none}
+.setitem .ic{font-size:18px;width:22px;text-align:center;flex:none}
+.setitem .sub{margin-left:auto;color:var(--mut);font-size:13px;font-weight:500}
+.setitem:hover{background:var(--bg)}
+.setitem.danger{color:#dc2626}
+.seg{display:flex;gap:6px;padding:10px 16px 14px;flex-wrap:wrap}
+.seg button{flex:1;min-width:84px;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700;font-size:13px;cursor:pointer}
+.seg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* ---- Dark theme ---- */
+:root[data-theme="dark"]{--ink:#e5e7eb;--mut:#94a3b8;--line:#263142;--bg:#0b1220;--card:#121a2b;--sh:0 14px 34px -20px rgba(0,0,0,.6)}
+:root[data-theme="dark"] body{background:var(--bg);color:var(--ink)}
+:root[data-theme="dark"] .topbar{background:rgba(18,26,43,.92)}
 main{max-width:1180px;margin:0 auto;padding:26px 18px 50px}
 .foot{text-align:center;color:var(--mut);font-size:12px;padding:22px;border-top:1px solid var(--line);background:#fff}
 a{color:var(--gd)}

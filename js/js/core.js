@@ -85,16 +85,7 @@ function nav() {
   const links = me.role === 'admin' ? L('admin', 'Admin')
     : me.role === 'freelancer' ? L('', 'Services') + L('dashboard', 'Dashboard') + L('gigs', 'Meri services') + L('orders', 'Orders') + L('wallet', 'Earnings')
     : L('', 'Services') + L('dashboard', 'Dashboard') + L('orders', 'Orders') + L('wallet', 'Wallet');
-  $('#nav').innerHTML = `${links}<div class="pmenu" id="pmenu">
-    <button type="button" class="pmbtn" id="pmBtn" aria-haspopup="true" aria-expanded="false">${avatar(me.avatar_url, me.full_name, 'av-sm')}</button>
-    <div class="pmdrop" id="pmDrop" role="menu">
-      <div class="pmname">${esc(me.full_name || '')}</div>
-      ${me.role === 'admin' ? '' : `<a href="#/profile" role="menuitem">👤 Profile</a>`}
-      <button type="button" class="pmitem" id="logout" role="menuitem">🚪 Log out</button>
-    </div></div>`;
-  const btn = $('#pmBtn'), drop = $('#pmDrop');
-  btn.onclick = e => { e.stopPropagation(); const open = drop.classList.toggle('open'); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
-  $('#logout').onclick = signOut;
+  $('#nav').innerHTML = `${links}<a href="#/settings" class="pmlink" aria-label="Profile aur settings">${avatar(me.avatar_url, me.full_name, 'av-sm')}</a>`;
 }
 async function signOut() {
   await run(null, () => sb.auth.signOut());
@@ -190,7 +181,7 @@ function chooseRole(my) {
 }
 
 /* ---------- Router ---------- */
-const PROTECTED = ['dashboard', 'profile', 'gigs', 'orders', 'order', 'wallet', 'admin'];
+const PROTECTED = ['dashboard', 'profile', 'gigs', 'orders', 'order', 'wallet', 'admin', 'settings'];
 async function route() {
   const my = ++rid; closeChat(); nav();
   if (/access_token=|error_description=/.test(location.hash)) history.replaceState(null, '', location.pathname + '#/');
@@ -209,7 +200,7 @@ async function route() {
       dashboard: () => dashboard(my), profile: () => profilePage(my),
       gigs: () => (p[1] === 'new' ? newGig(my) : myGigs(my)),
       orders: () => ordersList(my), order: () => orderPage(p[1], my), wallet: () => wallet(my),
-      admin: () => adminPage(p[1] || 'profiles', my)
+      settings: () => settingsPage(my), admin: () => adminPage(p[1] || 'profiles', my)
     };
     const fn = routes[head];
     if (!fn) return view('<div class="card">Page nahi mila. <a href="#/">Home</a></div>', my);
@@ -222,7 +213,6 @@ async function route() {
 
 /* ---------- Global actions (admin buttons) ---------- */
 document.addEventListener('click', e => {
-  if (!e.target.closest('#pmenu')) { const d = $('#pmDrop'); if (d) d.classList.remove('open'); }
   const b = e.target.closest('[data-rpc]'); if (!b) return;
   if (b.dataset.confirm && !confirm(b.dataset.confirm)) return;
   e.preventDefault();
