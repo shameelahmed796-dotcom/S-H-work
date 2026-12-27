@@ -147,7 +147,7 @@ function newGig(my) {
   if (me.profile_status !== 'approved') return view(`<h1 class="h1">Service post karein</h1>${profileBanner()}
     <div class="card muted">Service post karne se pehle profile admin approve kare.</div>`, my);
   if (!view(`<h1 class="h1">Nayi service post karein</h1>
-    <p class="muted">Service pehle admin review karega. Approve hone ke baad live hogi.</p>
+    <p class="muted">Submit karte hi aap ki service live ho jayegi. Admin sirf policy todne par ise pause ya remove kar sakta hai.</p>
     <form id="gf" class="card">
       <label>Title</label><input name="title" required minlength="5" maxlength="120" placeholder="Main aap ki website 5 din mein banaunga">
       <div class="two">
@@ -164,7 +164,7 @@ function newGig(my) {
         <label>Delivery (din)</label><input name="d${i}" type="number" min="1" max="60" required>
         <label>Revisions ${i === 2 ? '(khaali = unlimited)' : ''}</label><input name="r${i}" type="number" min="0" max="20" ${i < 2 ? 'required' : ''}>
         <label>Deliverables (har line ek)</label><textarea name="x${i}" rows="3" required></textarea></fieldset>`).join('')}</div>
-      <button class="btn" style="margin-top:12px">Admin approval ke liye bhejein</button>
+      <button class="btn" style="margin-top:12px">Service publish karein</button>
     </form>`, my)) return;
 
   onSubmit('#gf', async fd => {
@@ -187,10 +187,10 @@ function newGig(my) {
     const { error } = await sb.from('gigs').insert({
       owner_id: me.id, title: fd.get('title').trim(), category: fd.get('category'),
       description: fd.get('description').trim(), price_pkr: packages[0].price_pkr, packages,
-      images, files: fl, video_url: vid ? safeUrl(vid) : null, status: 'pending'
+      images, files: fl, video_url: vid ? safeUrl(vid) : null, status: 'active'
     });
     if (error) throw error;
-    toast('Service submit ho gayi. Admin approval ka intezar karein.');
+    toast('Service publish ho gayi.');
     go('gigs');
   });
 }
@@ -204,7 +204,8 @@ async function myGigs(my) {
         <div><a href="#/gig/${esc(g.id)}"><b>${esc(g.title)}</b></a><div class="muted">From ${money(g.price_pkr)} · ${fdate(g.created_at)}</div></div></div>
       <div class="row">${badge(g.status, GSTATUS)}
         ${g.status === 'active' ? `<button class="ghost sm" data-id="${esc(g.id)}" data-to="paused">Pause</button>` : ''}
-        ${g.status === 'paused' ? `<button class="ghost sm" data-id="${esc(g.id)}" data-to="pending">Dobara review ke liye bhejein</button>` : ''}
+        ${g.status === 'paused' ? `<button class="ghost sm" data-id="${esc(g.id)}" data-to="active">Dobara active karein</button>` : ''}
+        ${g.status === 'rejected' ? `<span class="muted">Admin ne is service ko rok diya hai.</span>` : ''}
       </div></div>`).join('') || '<div class="card muted">Abhi koi service nahi.</div>'}`, my)) return;
 
   $$('[data-to]').forEach(b => b.onclick = () => run(b, async () => {

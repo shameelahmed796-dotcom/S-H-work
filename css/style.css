@@ -12,6 +12,15 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(
 .search button{border:0;background:var(--g);color:#fff;border-radius:0 999px 999px 0;padding:0 16px;font-size:16px;cursor:pointer}
 .nav{margin-left:auto;display:flex;gap:4px 14px;align-items:center;flex-wrap:wrap;font-size:14px}
 .nav a{color:var(--ink);text-decoration:none;font-weight:600;padding:6px 2px}.nav a:hover{color:var(--gd)}
+.pmenu{position:relative;display:flex;align-items:center;margin-left:4px}
+.pmbtn{background:none;border:none;padding:0;cursor:pointer;line-height:0;border-radius:50%}
+.pmbtn:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+.av-sm{width:34px;height:34px;font-size:13px}
+.pmdrop{position:absolute;right:0;top:46px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);min-width:180px;padding:6px;display:none;flex-direction:column;z-index:40}
+.pmdrop.open{display:flex}
+.pmname{padding:8px 10px 4px;font-weight:700;font-size:13px;color:var(--mut);border-bottom:1px solid var(--line);margin-bottom:4px}
+.pmdrop a,.pmitem{display:block;width:100%;text-align:left;background:none;border:none;padding:9px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;cursor:pointer}
+.pmdrop a:hover,.pmitem:hover{background:var(--bg)}
 main{max-width:1180px;margin:0 auto;padding:26px 18px 50px}
 .foot{text-align:center;color:var(--mut);font-size:12px;padding:22px;border-top:1px solid var(--line);background:#fff}
 a{color:var(--gd)}

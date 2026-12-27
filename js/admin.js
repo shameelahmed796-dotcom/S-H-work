@@ -1,7 +1,7 @@
 'use strict';
 async function adminPage(tab, my) {
   if (me.role !== 'admin') return view('<div class="card">Ye page sirf admin ke liye hai.</div>', my);
-  const tabs = { profiles: 'Profiles', gigs: 'Services', payments: 'Payments', withdrawals: 'Withdrawals', disputes: 'Disputes' };
+  const tabs = { profiles: 'Profiles', gigs: 'Services', deposits: 'Deposits', payments: 'Order payments', withdrawals: 'Withdrawals', accounts: 'Bank/Wallet list', disputes: 'Disputes' };
   const A = (fn, args, label, cls, ok, conf) => `<button class="${cls}" data-rpc="${fn}" data-args='${esc(JSON.stringify(args))}' data-ok="${esc(ok)}"${conf ? ` data-confirm="${esc(conf)}"` : ''}>${label}</button>`;
   let body = '', after = null;
 
@@ -46,8 +46,75 @@ async function adminPage(tab, my) {
       <div class="grow1"><b>${esc(o.gigs?.title || '')}</b>
         <div class="muted">Client ne dena hai: ${money(o.price_pkr + o.client_fee_pkr)} · ${esc(o.pay_method || 'method nahi')} · Txn: ${esc(o.txn_id || 'nahi')}</div>${link(o.proof_url, 'Screenshot dekhein')}</div>
       <div>${o.txn_id ? A('admin_verify_payment', { p_order_id: o.id }, 'Verify', 'btn sm', 'Payment verify ho gayi', 'Payment verify karein?') : ''}
-        ${A('admin_reject_payment', { p_order_id: o.id }, 'Reject', 'danger sm', 'Payment reject ho gayi', 'Payment reject karein?')}</div></div>`).join('')
+        ${A('admin_review_payment', { p_order: o.id, p_ok: false }, 'Reject', 'danger sm', 'Payment reject ho gayi', 'Payment reject karein?')}</div></div>`).join('')
       || '<div class="card muted">Koi payment pending nahi.</div>';
+  }
+
+  if (tab === 'deposits') {
+    const { data, error } = await sb.from('deposit_requests')
+      .select('id,amount_pkr,txn_id,sender_bank,sender_iban,proof_path,created_at,users!deposit_requests_user_id_fkey(full_name),payment_accounts(name)')
+      .eq('status', 'pending').order('created_at');
+    if (error) throw error;
+    body = data.map(d => `<div class="card row">
+      <div class="grow1"><b>${esc(d.users?.full_name || 'User')}</b> · ${money(d.amount_pkr)} · ${esc(d.payment_accounts?.name || '')}
+        <div class="muted">Bhejne wala: ${esc(d.sender_bank || '')} · IBAN ${esc(d.sender_iban || '')} · Txn ${esc(d.txn_id || '')} · ${fdate(d.created_at)}</div>
+        <button type="button" class="ghost sm" data-receipt="${esc(d.proof_path)}">Receipt dekhein</button></div>
+      <div>${A('admin_review_deposit', { p_request_id: d.id, p_decision: 'approved', p_note: null }, 'Approve', 'btn sm', 'Deposit approve ho gayi, wallet credit ho gaya', 'Paise bank statement mein aa gaye? Confirm karein')}
+        <button class="danger sm" data-reject-dep="${esc(d.id)}">Reject</button></div></div>`).join('')
+      || '<div class="card muted">Koi deposit request pending nahi.</div>';
+    after = () => {
+      $$('[data-receipt]').forEach(b => b.onclick = () => run(b, async () => {
+        const { data: s, error: e2 } = await sb.storage.from('receipts').createSignedUrl(b.dataset.receipt, 120);
+        if (e2) throw e2;
+        window.open(s.signedUrl, '_blank', 'noopener');
+      }));
+      $$('[data-reject-dep]').forEach(b => b.onclick = () => run(b, async () => {
+        const note = prompt('Reject ki wajah likhein (zaroori hai)');
+        if (!note) return;
+        await rpc('admin_review_deposit', { p_request_id: b.dataset.rejectDep, p_decision: 'rejected', p_note: note });
+        toast('Deposit reject ho gayi'); route();
+      }));
+    };
+  }
+
+  if (tab === 'accounts') {
+    const { data, error } = await sb.from('payment_accounts').select('*').order('sort_order');
+    if (error) throw error;
+    body = `<form id="accAdd" class="card">
+      <h3>Naya bank / wallet add karein</h3>
+      <div class="two">
+        <div><label>Naam</label><input name="name" required maxlength="60" placeholder="HBL"></div>
+        <div><label>Type</label><select name="kind"><option value="bank">Bank</option><option value="wallet">Wallet</option></select></div>
+      </div>
+      <div class="two">
+        <div><label>Account title</label><input name="account_title" maxlength="80"></div>
+        <div><label>Account number</label><input name="account_number" maxlength="34"></div>
+      </div>
+      <div class="two">
+        <div><label>IBAN (bank ke liye)</label><input name="iban" maxlength="34"></div>
+        <div><label>Instructions (optional)</label><input name="instructions" maxlength="200"></div>
+      </div>
+      <button class="btn" style="margin-top:8px">Add karein</button>
+    </form>` + (data || []).map(a => `<div class="card row">
+      <div class="grow1"><b>${esc(a.name)}</b> (${a.kind}) ${a.is_active ? '' : '<span class="muted">(inactive)</span>'}
+        <div class="muted">${esc(a.account_title || '')} ${esc(a.account_number || '')} ${a.iban ? '· IBAN ' + esc(a.iban) : ''}</div></div>
+      <div>${A('admin_save_payment_account', { p_id: a.id, p_name: a.name, p_kind: a.kind, p_account_title: a.account_title, p_account_number: a.account_number, p_iban: a.iban, p_instructions: a.instructions, p_is_active: !a.is_active, p_sort_order: a.sort_order || 100 }, a.is_active ? 'Deactivate' : 'Activate', 'ghost sm', 'Update ho gaya')}
+        <button class="danger sm" data-del-acc="${esc(a.id)}">Delete</button></div></div>`).join('');
+    after = () => {
+      onSubmit('#accAdd', async fd => {
+        await rpc('admin_save_payment_account', {
+          p_id: null, p_name: fd.get('name').trim(), p_kind: fd.get('kind'),
+          p_account_title: fd.get('account_title').trim(), p_account_number: fd.get('account_number').trim(),
+          p_iban: fd.get('iban').trim(), p_instructions: fd.get('instructions').trim(), p_is_active: true, p_sort_order: 100
+        });
+        toast('Bank/wallet add ho gaya'); route();
+      });
+      $$('[data-del-acc]').forEach(b => b.onclick = () => run(b, async () => {
+        if (!confirm('Ye bank/wallet hatayein?')) return;
+        await rpc('admin_delete_payment_account', { p_id: b.dataset.delAcc });
+        toast('Hat gaya'); route();
+      }));
+    };
   }
 
   if (tab === 'withdrawals') {

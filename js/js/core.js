@@ -81,12 +81,20 @@ async function loadMe() {
 
 function nav() {
   const L = (h, t) => `<a href="#/${h}">${t}</a>`;
-  const out = '<button class="ghost sm" id="logout">Log out</button>';
-  $('#nav').innerHTML = !me ? L('', 'Services') + L('login', 'Log in') + '<a class="btn sm" href="#/join">Join</a>'
-    : me.role === 'admin' ? L('admin', 'Admin') + out
-    : me.role === 'freelancer' ? L('', 'Services') + L('dashboard', 'Dashboard') + L('gigs', 'Meri services') + L('orders', 'Orders') + L('wallet', 'Earnings') + L('profile', 'Profile') + out
-    : L('', 'Services') + L('dashboard', 'Dashboard') + L('orders', 'Orders') + L('wallet', 'Wallet') + L('profile', 'Profile') + out;
-  const o = $('#logout'); if (o) o.onclick = signOut;
+  if (!me) { $('#nav').innerHTML = L('', 'Services') + L('login', 'Log in') + '<a class="btn sm" href="#/join">Join</a>'; return; }
+  const links = me.role === 'admin' ? L('admin', 'Admin')
+    : me.role === 'freelancer' ? L('', 'Services') + L('dashboard', 'Dashboard') + L('gigs', 'Meri services') + L('orders', 'Orders') + L('wallet', 'Earnings')
+    : L('', 'Services') + L('dashboard', 'Dashboard') + L('orders', 'Orders') + L('wallet', 'Wallet');
+  $('#nav').innerHTML = `${links}<div class="pmenu" id="pmenu">
+    <button type="button" class="pmbtn" id="pmBtn" aria-haspopup="true" aria-expanded="false">${avatar(me.avatar_url, me.full_name, 'av-sm')}</button>
+    <div class="pmdrop" id="pmDrop" role="menu">
+      <div class="pmname">${esc(me.full_name || '')}</div>
+      ${me.role === 'admin' ? '' : `<a href="#/profile" role="menuitem">👤 Profile</a>`}
+      <button type="button" class="pmitem" id="logout" role="menuitem">🚪 Log out</button>
+    </div></div>`;
+  const btn = $('#pmBtn'), drop = $('#pmDrop');
+  btn.onclick = e => { e.stopPropagation(); const open = drop.classList.toggle('open'); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+  $('#logout').onclick = signOut;
 }
 async function signOut() {
   await run(null, () => sb.auth.signOut());
@@ -214,6 +222,7 @@ async function route() {
 
 /* ---------- Global actions (admin buttons) ---------- */
 document.addEventListener('click', e => {
+  if (!e.target.closest('#pmenu')) { const d = $('#pmDrop'); if (d) d.classList.remove('open'); }
   const b = e.target.closest('[data-rpc]'); if (!b) return;
   if (b.dataset.confirm && !confirm(b.dataset.confirm)) return;
   e.preventDefault();
