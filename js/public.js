@@ -106,7 +106,7 @@ async function gigPage(id, my) {
       <div class="tabs" id="tabs">${pk.map((p, i) => `<button class="tab" data-i="${i}">${esc(p.name || C.PKG[i])}</button>`).join('')}</div>
       <div id="pb"></div>
       ${isOwner ? '<p class="muted">Ye aap ki apni service hai.</p>'
-        : canOrder ? `<form id="ordF"><label>Requirements</label><textarea name="req" rows="4" required minlength="5" placeholder="Brand, colors, details..."></textarea><button class="btn" style="width:100%">Order karein</button></form><p class="muted center">Payment escrow mein rahegi jab tak aap approve na karein.</p>`
+        : canOrder ? `<form id="ordF"><label>Requirements</label><textarea name="req" rows="4" required minlength="5" placeholder="Brand, colors, details..."></textarea><button class="btn" style="width:100%">Order karein aur wallet se pay karein</button></form><p class="muted center">Paisa aap ke wallet se turant escrow mein hold ho jayega. Freelancer accept na kare to 48 ghante mein khud refund ho jayega.</p>`
         : !me ? '<a class="btn" style="width:100%;margin-top:8px" href="#/login">Order ke liye log in karein</a>'
         : '<p class="muted">Sirf client account se order ho sakta hai.</p>'}
     </div></aside></div>`, my)) return;
@@ -124,7 +124,7 @@ async function gigPage(id, my) {
   show(sel);
   onSubmit('#ordF', async fd => {
     const oid = await rpc('create_order', { p_gig_id: id, p_pkg: sel, p_requirements: fd.get('req').trim() });
-    toast('Order ban gaya. Payment submit karein.');
+    toast('Order ban gaya, payment escrow mein hold ho gayi. Freelancer ke accept ka intezar karein.');
     go('order/' + oid);
   });
 }

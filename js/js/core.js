@@ -17,7 +17,7 @@ const stars = r => '★'.repeat(Math.round(r)) + '☆'.repeat(Math.max(0, 5 - Ma
 const level = s => { const c = s?.completed_orders || 0, r = Number(s?.avg_rating || 0); return c >= 50 && r >= 4.7 ? 'Top Rated' : c >= 10 && r >= 4.5 ? 'Level 2' : 'Rising Talent'; };
 const CONTACT = /([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})|((\+?\d[\s().-]?){10,})|(whatsapp|wa\.me|telegram|t\.me|instagram\.com|facebook\.com)/i;
 const GSTATUS = { pending: ['Admin approval pending', 'amber'], active: ['Live', 'green'], paused: ['Paused', 'gray'], rejected: ['Rejected', 'red'] };
-const OSTATUS = { payment_review: ['Payment verify ho rahi hai', 'amber'], in_progress: ['Kaam chal raha hai', 'blue'], revision: ['Revision', 'amber'], delivered: ['Delivered', 'blue'], disputed: ['Dispute', 'red'], completed: ['Mukammal', 'green'], refunded: ['Refund', 'gray'], rejected: ['Rejected', 'red'] };
+const OSTATUS = { awaiting_acceptance: ['Freelancer ke jawab ka intezar', 'amber'], payment_review: ['Payment verify ho rahi hai', 'amber'], in_progress: ['Kaam chal raha hai', 'blue'], revision: ['Revision', 'amber'], delivered: ['Delivered', 'blue'], disputed: ['Dispute', 'red'], completed: ['Mukammal', 'green'], refunded: ['Refund', 'gray'], rejected: ['Rejected', 'red'], expired: ['Time khatam, refund ho gaya', 'gray'] };
 const PSTATUS = { draft: ['Draft', 'gray'], pending: ['Review mein', 'amber'], approved: ['Approved', 'green'], rejected: ['Rejected', 'red'] };
 const badge = (k, map) => { const [t, c] = map[k] || [k, 'gray']; return `<span class="badge b-${c}">${esc(t)}</span>`; };
 

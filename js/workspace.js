@@ -19,6 +19,7 @@ function profileBanner() {
 /* ---------- DASHBOARD (role ke mutabiq design) ---------- */
 async function dashboard(my) {
   if (me.role === 'admin') return go('admin');
+  await rpc('run_order_maintenance', {}).catch(() => {});
   const col = me.role === 'client' ? 'client_id' : 'freelancer_id';
   const [os, w] = await Promise.all([
     sb.from('orders').select('id,status,price_pkr,client_fee_pkr,created_at,gigs(title)').eq(col, me.id).order('created_at', { ascending: false }),
@@ -27,7 +28,7 @@ async function dashboard(my) {
   if (os.error) throw os.error;
   if (w.error) throw w.error;
   const l = os.data;
-  const active = l.filter(o => ['payment_review', 'in_progress', 'revision', 'delivered'].includes(o.status)).length;
+  const active = l.filter(o => ['awaiting_acceptance', 'in_progress', 'revision', 'delivered'].includes(o.status)).length;
   const done = l.filter(o => o.status === 'completed');
   const spent = done.reduce((s, o) => s + o.price_pkr + o.client_fee_pkr, 0);
   const earned = done.reduce((s, o) => s + o.price_pkr - fee(o.price_pkr), 0);
@@ -218,13 +219,14 @@ async function myGigs(my) {
 
 /* ---------- ORDERS ---------- */
 async function ordersList(my) {
+  await rpc('run_order_maintenance', {}).catch(() => {});
   let q = sb.from('orders').select('id,status,price_pkr,created_at,gigs(title)').order('created_at', { ascending: false }).limit(200);
   if (me.role === 'client') q = q.eq('client_id', me.id);
   else if (me.role === 'freelancer') q = q.eq('freelancer_id', me.id);
   const { data, error } = await q;
   if (error) throw error;
   const tabs = { all: 'Sab', active: 'Active', done: 'Mukammal', issue: 'Dispute / refund' };
-  const grp = { active: ['payment_review', 'in_progress', 'revision', 'delivered'], done: ['completed'], issue: ['disputed', 'refunded', 'rejected'] };
+  const grp = { active: ['awaiting_acceptance', 'in_progress', 'revision', 'delivered'], done: ['completed'], issue: ['disputed', 'refunded', 'rejected', 'expired'] };
   const l = otab === 'all' ? data : data.filter(o => grp[otab].includes(o.status));
   if (!view(`<h1 class="h1">Orders</h1>
     <div class="chips">${Object.entries(tabs).map(([k, v]) => `<button class="chip ${otab === k ? 'on' : ''}" data-t="${k}">${v}</button>`).join('')}</div>
@@ -257,20 +259,14 @@ async function orderPage(id, my) {
   ]);
   const msgs = ms.data || [], review = rv.data, dispute = (ds.data || [])[0];
   const remaining = o.revisions_limit == null ? Infinity : o.revisions_limit - o.revisions_used;
-  const chatOpen = (isC || isF) && !['completed', 'refunded', 'rejected'].includes(o.status);
-  const steps = ['Payment', 'Kaam', 'Delivered', 'Mukammal'];
-  const idx = { payment_review: 0, in_progress: 1, revision: 1, delivered: 2, disputed: 2, completed: 3 }[o.status] ?? -1;
+  const chatOpen = (isC || isF) && !['completed', 'refunded', 'rejected', 'expired'].includes(o.status);
+  const steps = ['Order + Payment', 'Accept', 'Kaam', 'Delivered', 'Mukammal'];
+  const idx = { awaiting_acceptance: 0, in_progress: 1, revision: 1, delivered: 2, disputed: 2, completed: 3 }[o.status] ?? -1;
 
   let act = '';
   if (isC) {
-    if (o.status === 'payment_review') act = o.txn_id
-      ? `<div class="note">Payment details mil gayi (Txn ${esc(o.txn_id)}). Admin verify kar raha hai.</div>`
-      : `<form id="payF"><h3>Payment karein: ${money(o.price_pkr + o.client_fee_pkr)}</h3>
-          <div class="note">Admin ki bataayi hui account par payment karke details bharein.</div>
-          <label>Method</label><input name="method" required placeholder="EasyPaisa, JazzCash, Bank">
-          <label>Transaction ID</label><input name="txn" required>
-          <label>Screenshot link (optional)</label><input name="proof" type="url">
-          <button class="btn" style="width:100%">Submit karein</button></form>`;
+    if (o.status === 'awaiting_acceptance') act = `<div class="note">Payment wallet se escrow mein hold ho chuki hai (${money(o.price_pkr + o.client_fee_pkr)}).
+      Freelancer ke accept karne ka intezar hai. ${o.accept_due_at ? `${fdate(o.accept_due_at)} tak jawab na aaya to paisa khud wallet mein wapas aa jayega.` : ''}</div>`;
     if (o.status === 'delivered') act = `<h3>Kaam ready hai</h3><p>${link(o.deliverable_url, 'Delivery dekhein')}</p>
       <p class="muted">${fdate(o.decision_due_at)} tak accept ya revision maangein. Jawab na aaye to payment freelancer ko auto-release ho jayegi.</p>
       <button class="btn" id="accB" style="width:100%">Accept karke payment release karein</button>
@@ -287,7 +283,10 @@ async function orderPage(id, my) {
         <button class="dark" style="width:100%">Review submit karein</button></form>`;
   }
   if (isF) {
-    if (o.status === 'payment_review') act = '<div class="note">Client ki payment verify hone ka intezar hai.</div>';
+    if (o.status === 'awaiting_acceptance') act = `<div class="note">Client ne order diya hai aur payment escrow mein hold hai (${money(o.price_pkr)}, fee ke baad).</div>
+      <button class="btn" id="accOrdB" style="width:100%;margin-top:8px">Order accept karein</button>
+      <form id="decF" style="margin-top:14px"><label>Decline ki wajah (optional)</label><textarea name="why" rows="2"></textarea>
+        <button class="danger" style="width:100%">Decline karein (client ko refund hoga)</button></form>`;
     if (['in_progress', 'revision'].includes(o.status)) act = `${o.status === 'revision' ? `<div class="note"><b>Client ki shikayat:</b> ${esc(o.rejection_reason || '')}<br>Deadline: ${fdate(o.revision_due_at)}</div>` : ''}
       <form id="delF"><h3>Kaam deliver karein</h3>
         <label>Deliverable link</label><input name="url" type="url" placeholder="Drive / Dropbox link">
@@ -298,6 +297,8 @@ async function orderPage(id, my) {
   if (o.status === 'disputed') act += `<div class="note err-note"><b>Dispute khula hai.</b> ${esc(dispute?.reason || '')}<br>Escrow freeze hai. Admin faisla karega.</div>`;
   if (o.status === 'completed') act += '<div class="note ok-note">Order mukammal ho gaya.</div>';
   if (o.status === 'refunded') act += '<div class="note">Refund ho chuka hai.</div>';
+  if (o.status === 'rejected') act += `<div class="note">Freelancer ne order decline kiya${o.rejection_reason ? ': ' + esc(o.rejection_reason) : ''}. Paisa wallet mein wapas aa gaya.</div>`;
+  if (o.status === 'expired') act += '<div class="note">Freelancer ne waqt par jawab nahi diya. Paisa wallet mein wapas aa gaya.</div>';
   if (review) act += `<div class="card"><b>Review</b> <span class="rate">${stars(review.rating)}</span><p>${esc(review.comment || '')}</p></div>`;
 
   if (!view(`<a class="back" href="#/orders">← Orders</a>
@@ -321,9 +322,15 @@ async function orderPage(id, my) {
   seen = new Set(msgs.map(m => m.id));
   const box = $('#chat'); if (box) box.scrollTop = box.scrollHeight;
 
-  onSubmit('#payF', async fd => {
-    await rpc('submit_payment', { p_order_id: id, p_method: fd.get('method').trim(), p_txn_id: fd.get('txn').trim(), p_proof_url: fd.get('proof') || null });
-    toast('Payment details submit ho gayi'); route();
+  onClick('#accOrdB', async () => {
+    if (!confirm('Order accept karein? Aap kaam shuru karne ke zimmedar honge.')) return;
+    await rpc('accept_order', { p_order_id: id });
+    toast('Order accept ho gaya'); route();
+  });
+  onSubmit('#decF', async fd => {
+    if (!confirm('Order decline karein? Client ko poora paisa refund ho jayega.')) return;
+    await rpc('decline_order', { p_order_id: id, p_reason: fd.get('why').trim() });
+    toast('Order decline ho gaya, client ko refund ho gaya'); route();
   });
   onSubmit('#delF', async fd => {
     let url = safeUrl(fd.get('url'));
@@ -374,13 +381,14 @@ async function wallet(my) {
 
   const bal = Number(w.data?.balance_pkr || 0);
   const canWithdraw = bal >= C.MIN_W;
-  const TXT = { deposit: 'Deposit', escrow_release: 'Order payment', refund: 'Refund', withdrawal: 'Withdrawal', fee: 'Fee' };
+  const TXT = { deposit: 'Deposit', escrow_hold: 'Order hold (escrow)', earning: 'Order payment', refund: 'Refund', withdrawal: 'Withdrawal', fee: 'Fee', adjustment: 'Adjustment' };
+  const NEG = new Set(['withdrawal', 'escrow_hold']);
   const DSTAT = { pending: ['Review mein', 'amber'], approved: ['Approved', 'green'], rejected: ['Rejected', 'red'] };
   const accounts = pay.data || [];
   const payouts = pout.data || [];
 
   const txRows = (tx.data || []).map(t => `<tr><td>${TXT[t.type] || esc(t.type)}<div class="muted">${fdate(t.created_at)}</div></td><td>${esc(t.status)}</td>
-    <td class="r ${t.type === 'withdrawal' ? 'neg' : 'pos'}">${t.type === 'withdrawal' ? '-' : '+'}${money(t.amount_pkr)}</td></tr>`).join('')
+    <td class="r ${NEG.has(t.type) ? 'neg' : 'pos'}">${NEG.has(t.type) ? '-' : '+'}${money(t.amount_pkr)}</td></tr>`).join('')
     || '<tr><td class="muted">Abhi koi transaction nahi.</td></tr>';
   const depRows = (dep.data || []).map(d => `<tr><td>${money(d.amount_pkr)}<div class="muted">${fdate(d.created_at)}</div></td>
     <td>${badge(d.status, DSTAT)}${d.admin_note ? `<div class="muted">${esc(d.admin_note)}</div>` : ''}</td></tr>`).join('')
